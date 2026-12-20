@@ -1,0 +1,11 @@
+anh.dinternguyen.com {
+	request_body {
+		max_size 31GB
+	}
+	reverse_proxy 127.0.0.1:8787 {
+		transport http {
+			read_timeout 12h
+			write_timeout 12h
+		}
+	}
+}

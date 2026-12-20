@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- Địa chỉ API trên VPS. Đổi ở đây nếu dùng subdomain khác. -->
+<meta name="anh-api" content="https://anh.dinternguyen.com">
+<title>~/anh · backup ảnh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --ink:#0a0e12; --raised:#10161c; --raised2:#141c24; --line:#1e2a35; --line2:#2c3c4a; --mist:#dbe5ec; --mist2:#a9b9c5; --mist3:#7b8f9f; --cyan:#4fd6e8; --amber:#f2b84b; --pine:#5fe3a1; --hoa:#ff6b5a; --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; --sans:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html { background:var(--ink); }
+body { min-height:100vh; color:var(--mist); font-family:var(--sans); line-height:1.6; -webkit-font-smoothing:antialiased;
+  background:
+    linear-gradient(rgba(79,214,232,.035) 1px, transparent 1px) 0 0 / 100% 32px,
+    linear-gradient(90deg, rgba(79,214,232,.035) 1px, transparent 1px) 0 0 / 32px 100%,
+    radial-gradient(900px 500px at 85% -10%, rgba(79,214,232,.08), transparent 70%),
+    var(--ink); }
+::selection { background:rgba(79,214,232,.3); color:#fff; }
+.page { max-width:1040px; margin:0 auto; padding:28px 20px 60px; }
+a { color:var(--mist3); text-decoration:none; } a:hover { color:var(--cyan); }
+:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+.top { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; font-family:var(--mono); font-size:13px; padding-bottom:12px; border-bottom:1px solid var(--line); color:var(--mist3); }
+.top label { display:inline-flex; gap:6px; align-items:center; cursor:pointer; }
+h1 { font-family:var(--mono); font-size:26px; font-weight:500; letter-spacing:-.01em; margin:26px 0 4px; display:flex; align-items:center; gap:12px; }
+h1::before { content:"~/"; color:var(--cyan); }
+h1::after { content:""; width:9px; height:9px; border-radius:50%; background:var(--mist3); }
+body.live h1::after { background:var(--pine); box-shadow:0 0 0 4px rgba(95,227,161,.15); animation:pulse 2s ease-in-out infinite; }
+body.busy h1::after { background:var(--cyan); }
+@keyframes pulse { 50% { box-shadow:0 0 0 8px rgba(95,227,161,0); } }
+.sub { color:var(--mist3); font-size:14px; }
+h2 { font-family:var(--mono); font-size:13px; font-weight:500; text-transform:uppercase; letter-spacing:.08em; color:var(--mist3); margin:30px 0 10px; }
+.stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; margin:20px 0 6px; }
+.stat { background:var(--raised); border:1px solid var(--line); padding:14px 16px 12px; }
+.stat b { display:block; font-family:var(--mono); font-weight:500; font-size:28px; line-height:1.15; letter-spacing:-.02em; color:var(--cyan); font-variant-numeric:tabular-nums; }
+.stat.warn b { color:var(--hoa); } .stat.amber b { color:var(--amber); }
+.stat span { font-size:13px; color:var(--mist3); } .stat small { display:block; font-family:var(--mono); font-size:11.5px; color:var(--mist3); }
+.accts { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:8px; }
+.acct { background:var(--raised); border:1px solid var(--line); padding:16px; display:flex; flex-direction:column; gap:8px; }
+.acct.ok { box-shadow:inset 3px 0 0 var(--pine); } .acct.bad { box-shadow:inset 3px 0 0 var(--hoa); } .acct.off { box-shadow:inset 3px 0 0 var(--mist3); }
+.acct h3 { font-size:16px; font-weight:600; display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+.acct .who { font-family:var(--mono); font-size:12.5px; color:var(--mist2); word-break:break-all; }
+.acct .nums { font-family:var(--mono); font-size:12.5px; color:var(--mist3); display:flex; gap:14px; flex-wrap:wrap; }
+.acct .nums b { color:var(--mist); font-weight:500; }
+.acct .space { font-family:var(--mono); font-size:12.5px; color:var(--mist2); display:flex; flex-direction:column; gap:5px; }
+.acct .space b { color:var(--mist); font-weight:500; }
+.acct .bar { height:4px; background:var(--line); overflow:hidden; }
+.acct .bar i { display:block; height:100%; background:var(--pine); }
+.acct .bar i.warn { background:var(--hoa); }
+.acct .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; }
+.tag { font-family:var(--mono); font-size:11.5px; padding:1px 7px; border:1px solid currentColor; border-radius:2px; white-space:nowrap; }
+.tag.ok { color:var(--pine); } .tag.bad { color:var(--hoa); } .tag.off { color:var(--mist3); } .tag.amber { color:var(--amber); }
+code, .mono { font-family:var(--mono); font-size:12.5px; }
+code { background:var(--ink); border:1px solid var(--line); padding:1px 5px; word-break:break-all; }
+select, input, button { font:inherit; font-size:14px; height:36px; padding:0 10px; border-radius:2px; background:var(--ink); color:var(--mist); border:1px solid var(--line2); }
+input::placeholder { color:var(--mist3); }
+input[type=checkbox] { height:15px; width:15px; padding:0; accent-color:var(--cyan); }
+button { background:var(--cyan); color:#04161a; border:0; font-family:var(--mono); font-weight:500; cursor:pointer; padding:0 14px; }
+button:hover { background:#7fe4f0; }
+button.ghost { background:transparent; color:var(--mist2); border:1px solid var(--line2); }
+button.ghost:hover { color:var(--cyan); border-color:var(--cyan); }
+button.danger { background:transparent; color:var(--hoa); border:1px solid rgba(255,107,90,.4); }
+button.danger:hover { background:rgba(255,107,90,.1); }
+button.sm { height:28px; font-size:12px; padding:0 9px; }
+button:disabled { opacity:.5; cursor:default; }
+.bar { display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; padding:12px; background:var(--raised); border:1px solid var(--line); }
+.chips { display:flex; gap:6px; flex-wrap:wrap; }
+.chip { height:32px; font-size:12.5px; background:transparent; color:var(--mist2); border:1px solid var(--line2); }
+.chip.on { background:var(--cyan); color:#04161a; border-color:var(--cyan); }
+.bar .grow { flex:1; min-width:160px; }
+.list { margin-top:8px; display:flex; flex-direction:column; gap:4px; }
+.item { background:var(--raised); border:1px solid var(--line); padding:10px 14px; display:grid; grid-template-columns:1fr auto; gap:4px 14px; align-items:center; }
+.item .name { font-weight:500; word-break:break-all; }
+.item .meta { font-family:var(--mono); font-size:12px; color:var(--mist3); }
+.item .dest { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+.item .err { grid-column:1/-1; font-family:var(--mono); font-size:12px; color:var(--hoa); background:rgba(255,107,90,.06); border-left:2px solid var(--hoa); padding:6px 10px; word-break:break-word; }
+.item .err.soft { color:var(--amber); background:rgba(242,184,75,.06); border-color:var(--amber); }
+.item .acts { grid-column:1/-1; display:flex; gap:6px; flex-wrap:wrap; }
+.empty { color:var(--mist3); padding:28px; text-align:center; border:1px dashed var(--line2); font-size:14px; }
+.note { padding:12px 14px; border:1px solid var(--line2); background:var(--raised); font-size:14px; margin-top:14px; }
+.note.ok { border-color:rgba(95,227,161,.5); color:var(--pine); } .note.bad { border-color:rgba(255,107,90,.5); color:var(--hoa); }
+.dev { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 14px; background:var(--raised); border:1px solid var(--line); margin-bottom:4px; flex-wrap:wrap; }
+.newtok { margin-top:10px; padding:14px; border:1px solid var(--amber); background:rgba(242,184,75,.05); display:flex; flex-direction:column; gap:8px; font-size:14px; }
+.newtok code { font-size:13px; padding:6px 8px; color:var(--amber); }
+.login { max-width:360px; margin:16vh auto 0; padding:0 20px; }
+.login form { display:flex; gap:8px; margin-top:18px; } .login input { flex:1; }
+.more { margin-top:10px; width:100%; }
+[hidden] { display:none !important; }
+@media (max-width:600px) { .item { grid-template-columns:1fr; } .item .dest { justify-content:flex-start; } h1 { font-size:22px; } }
+</style>
+</head>
+<body>
+
+<div id="loginView" class="login" hidden>
+  <h1>anh</h1>
+  <p class="sub">Dashboard backup ảnh iPhone.</p>
+  <form id="loginForm">
+    <input type="password" id="pw" placeholder="Mật khẩu" autocomplete="current-password" required>
+    <button>Vào</button>
+  </form>
+  <p id="loginErr" class="note bad" hidden></p>
+</div>
+
+<div id="app" class="page" hidden>
+  <div class="top">
+    <span>dinternguyen.com / anh / dashboard</span>
+    <span>
+      <label><input type="checkbox" id="live" checked> tự làm mới 10s</label>
+      &nbsp;·&nbsp; <a href="#" id="logout">đăng xuất</a>
+    </span>
+  </div>
+  <h1>anh</h1>
+  <p class="sub" id="lead">iPhone → VPS → Google Photos + Dropbox, cùng lúc.</p>
+  <div id="flash"></div>
+
+  <div class="stats" id="stats"></div>
+
+  <h2>Tài khoản</h2>
+  <div class="accts" id="accts"></div>
+
+  <h2>Ảnh</h2>
+  <div class="bar">
+    <div class="chips" id="chips">
+      <button class="chip on" data-f="all">Tất cả</button>
+      <button class="chip" data-f="queue">Đang chờ</button>
+      <button class="chip" data-f="failed">Lỗi</button>
+      <button class="chip" data-f="done">Xong</button>
+    </div>
+    <input class="grow" id="q" type="search" placeholder="Tìm tên file…">
+    <button class="ghost" id="retryAll">Thử lại tất cả lỗi</button>
+  </div>
+  <div class="list" id="list"></div>
+  <button class="ghost more" id="more" hidden>Xem thêm</button>
+
+  <h2>Thiết bị</h2>
+  <div id="devs"></div>
+  <form class="bar" id="devForm" style="margin-top:8px">
+    <input class="grow" id="devName" placeholder="Tên thiết bị, ví dụ iPhone 16" maxlength="60">
+    <button>Tạo token</button>
+  </form>
+  <div id="newTok"></div>
+</div>
+
+<script>
+(() => {
+const API = (document.querySelector('meta[name=anh-api]').content || location.origin).replace(/\/$/, '');
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ = 'Asia/Ho_Chi_Minh';
+const fmtT = t => t ? new Date(t * 1000).toLocaleString('vi-VN', {timeZone: TZ, hour12: false, day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}) : '—';
+const ago = t => { if (!t) return 'chưa'; const s = Date.now()/1000 - t; if (s < 60) return 'vừa xong'; if (s < 3600) return Math.floor(s/60) + ' phút trước'; if (s < 86400) return Math.floor(s/3600) + ' giờ trước'; return Math.floor(s/86400) + ' ngày trước'; };
+const fmtB = b => { if (!b) return '0 B'; const u = ['B','KB','MB','GB','TB']; let i = 0; while (b >= 1024 && i < 4) { b /= 1024; i++; } return (i ? b.toFixed(b < 10 ? 1 : 0) : b) + ' ' + u[i]; };
+const NAMES = {google: 'Google Photos', dropbox: 'Dropbox'};
+let token = localStorage.getItem('anh_token') || '';
+let filter = 'all', items = [], timer = null, lastStats = null;
+
+async function api(path, opt = {}) {
+  const r = await fetch(API + path, {...opt, headers: {'Authorization': 'Bearer ' + token, ...(opt.body ? {'Content-Type': 'application/json'} : {}), ...(opt.headers || {})}});
+  if (r.status === 401 && path !== '/api/login') { logout(); throw new Error('Phiên đăng nhập hết hạn'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || ('HTTP ' + r.status));
+  return j;
+}
+
+function flash(msg, kind = 'ok') {
+  $('#flash').innerHTML = `<p class="note ${kind}">${esc(msg)}</p>`;
+  if (kind === 'ok') setTimeout(() => { $('#flash').innerHTML = ''; }, 8000);
+}
+
+function logout() { token = ''; localStorage.removeItem('anh_token'); clearInterval(timer); $('#app').hidden = true; $('#loginView').hidden = false; }
+$('#logout').onclick = e => { e.preventDefault(); logout(); };
+
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault();
+  $('#loginErr').hidden = true;
+  try {
+    const j = await api('/api/login', {method: 'POST', body: JSON.stringify({password: $('#pw').value})});
+    token = j.token; localStorage.setItem('anh_token', token); $('#pw').value = ''; start();
+  } catch (err) { $('#loginErr').textContent = err.message === 'Failed to fetch' ? 'Không gọi được server trên VPS (' + API + ')' : err.message; $('#loginErr').hidden = false; }
+};
+
+function renderStats(s) {
+  const sum = k => (s.providers.google[k] || 0) + (s.providers.dropbox[k] || 0);
+  const queue = sum('pending') + sum('uploading'), failed = sum('failed');
+  document.body.classList.toggle('busy', s.uploading > 0);
+  $('#stats').innerHTML = [
+    ['Tổng ảnh', s.total, fmtB(s.total_bytes)],
+    ['24 giờ qua', s.today, fmtB(s.today_bytes)],
+    ['Đang chờ / tải', queue, s.uploading ? s.uploading + ' đang tải' : 'lượt (2 nơi)', queue ? 'amber' : ''],
+    ['Lỗi', failed, failed ? 'bấm “Lỗi” để xem' : 'không có', failed ? 'warn' : ''],
+    ['Còn trên VPS', s.on_vps, fmtB(s.on_vps_bytes)],
+    ['Ổ VPS trống', fmtB(s.disk_free), 'của ' + fmtB(s.disk_total), s.disk_free < 2 * 1024 ** 3 ? 'warn' : ''],
+  ].map(([l, v, sm, cls]) => `<div class="stat ${cls || ''}"><b>${esc(v)}</b><span>${esc(l)}</span><small>${esc(sm)}</small></div>`).join('');
+  $('#lead').textContent = 'iPhone → VPS → Google Photos + Dropbox, cùng lúc. Ảnh mới nhất: ' + ago(s.last_upload) + '.';
+  $('#accts').innerHTML = s.accounts.map(a => {
+    const n = s.providers[a.provider];
+    let cls = 'off', tag = '<span class="tag off">chưa kết nối</span>', body = '', btns = '';
+    if (!a.configured) {
+      tag = '<span class="tag off">chưa có khóa</span>';
+      body = `<div class="sub">Điền khóa ${a.provider === 'google' ? 'google_client_id / google_client_secret' : 'dropbox_app_key / dropbox_app_secret'} trong <code>/etc/anh/config.toml</code> rồi khởi động lại dịch vụ. Redirect URI cần khai báo: <code>${esc(a.redirect_uri)}</code></div>`;
+    } else if (a.needs_reconnect) {
+      cls = 'bad'; tag = '<span class="tag bad">cần kết nối lại</span>';
+      body = `<div class="who">${esc(a.account)}</div><div class="sub" style="color:var(--hoa)">${esc(a.error)}</div>`;
+      btns = `<button data-connect="${a.provider}">Kết nối lại</button>`;
+    } else if (a.connected) {
+      cls = 'ok'; tag = '<span class="tag ok">đang chạy</span>';
+      body = `<div class="who">${esc(a.account || 'đã kết nối')}</div>`;
+      btns = `<button class="ghost sm" data-connect="${a.provider}">Đổi tài khoản</button><button class="danger sm" data-disconnect="${a.provider}">Ngắt</button>`;
+    } else {
+      body = `<div class="sub">Redirect URI: <code>${esc(a.redirect_uri)}</code></div>`;
+      btns = `<button data-connect="${a.provider}">Kết nối ${esc(a.label)}</button>`;
+    }
+    return `<div class="acct ${cls}"><h3>${esc(a.label)} ${tag}</h3>${body}${spaceHtml(a.space)}
+      <div class="nums"><span>xong <b>${n.done || 0}</b></span><span>chờ <b>${(n.pending || 0) + (n.uploading || 0)}</b></span><span>lỗi <b>${n.failed || 0}</b></span><span>bỏ qua <b>${n.skipped || 0}</b></span></div>
+      <div class="row">${btns}</div></div>`;
+  }).join('');
+}
+
+function spaceHtml(sp) {
+  if (!sp) return '';
+  if (sp.note) return `<div class="space">${esc(sp.note)}</div>`;
+  if (!sp.total) return `<div class="space"><span>đã dùng <b>${esc(fmtB(sp.used))}</b> · không giới hạn</span></div>`;
+  const free = Math.max(sp.total - sp.used, 0), pct = Math.min(100, sp.used / sp.total * 100);
+  const warn = free < sp.total * 0.1;
+  return `<div class="space"><span>còn trống <b>${esc(fmtB(free))}</b> / ${esc(fmtB(sp.total))} (${pct.toFixed(0)}% đã dùng)</span>
+    <div class="bar"><i class="${warn ? 'warn' : ''}" style="width:${pct.toFixed(1)}%"></i></div></div>`;
+}
+
+function pill(it, p) {
+  const st = it[p + '_status'], short = p === 'google' ? 'G.Photos' : 'Dropbox';
+  const map = {done: ['ok', '✓'], pending: [it[p + '_error'] ? 'amber' : 'off', it[p + '_error'] ? '↻' : '…'], uploading: ['amber', '↑'], failed: ['bad', '✕'], skipped: ['off', '–']};
+  const [c, s] = map[st] || ['off', st];
+  const title = st === 'done' ? (it[p + '_ref'] || '') + ' · ' + fmtT(it[p + '_done_at']) : st === 'pending' && it[p + '_next_at'] > Date.now()/1000 ? 'thử lại lúc ' + fmtT(it[p + '_next_at']) : st;
+  return `<span class="tag ${c}" title="${esc(title)}">${s} ${short}</span>`;
+}
+
+function renderItems() {
+  if (!items.length) { $('#list').innerHTML = '<div class="empty">Chưa có ảnh nào ở mục này.</div>'; return; }
+  $('#list').innerHTML = items.map(it => {
+    const errs = ['google', 'dropbox'].filter(p => it[p + '_error'] && it[p + '_status'] !== 'done').map(p => {
+      const soft = it[p + '_status'] === 'pending';
+      const when = soft && it[p + '_next_at'] ? ` (lần ${it[p + '_attempts']}, thử lại ${fmtT(it[p + '_next_at'])})` : ` (sau ${it[p + '_attempts']} lần)`;
+      return `<div class="err ${soft ? 'soft' : ''}">${NAMES[p]}: ${esc(it[p + '_error'])}${esc(when)}</div>`;
+    }).join('');
+    const canRetry = ['google', 'dropbox'].some(p => ['failed', 'skipped'].includes(it[p + '_status']) || (it[p + '_status'] === 'pending' && it[p + '_error']));
+    const acts = canRetry || errs ? `<div class="acts">
+      ${canRetry ? `<button class="ghost sm" data-retry="${it.id}">Thử lại</button>` : ''}
+      ${['google', 'dropbox'].filter(p => it[p + '_status'] === 'failed').map(p => `<button class="ghost sm" data-skip="${it.id}" data-p="${p}">Bỏ qua ${NAMES[p]}</button>`).join('')}
+    </div>` : '';
+    return `<div class="item">
+      <div><div class="name">${esc(it.filename)}</div>
+      <div class="meta">${fmtB(it.size)} · chụp ${fmtT(it.taken_at)} · nhận ${fmtT(it.created_at)}${it.device ? ' · ' + esc(it.device) : ''}${it.on_vps ? ' · còn trên VPS' : ''}</div></div>
+      <div class="dest">${pill(it, 'google')}${pill(it, 'dropbox')}</div>${errs}${acts}</div>`;
+  }).join('');
+}
+
+async function loadItems(append = false) {
+  const before = append && items.length ? items[items.length - 1].id : 0;
+  const q = encodeURIComponent($('#q').value.trim());
+  const got = await api(`/api/items?filter=${filter}&q=${q}&limit=50${before ? '&before=' + before : ''}`);
+  items = append ? items.concat(got) : got;
+  $('#more').hidden = got.length < 50;
+  renderItems();
+}
+
+async function loadDevices() {
+  const d = await api('/api/devices');
+  $('#devs').innerHTML = d.length ? d.map(x => `<div class="dev"><div><b>${esc(x.name)}</b>
+    <div class="meta mono" style="color:var(--mist3)">tạo ${fmtT(x.created_at)} · lần cuối ${ago(x.last_seen)} · ${x.uploads} ảnh</div></div>
+    <button class="danger sm" data-deldev="${x.id}" data-name="${esc(x.name)}">Thu hồi token</button></div>`).join('')
+    : '<div class="empty">Chưa có thiết bị. Tạo token bên dưới rồi dán vào Phím tắt trên iPhone.</div>';
+}
+
+async function refresh(all = true) {
+  try {
+    const s = await api('/api/stats'); lastStats = s; renderStats(s);
+    if (all) await loadItems();
+  } catch (e) { if (token) flash(e.message === 'Failed to fetch' ? 'Mất kết nối tới VPS (' + API + ')' : e.message, 'bad'); }
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    if (b.dataset.f) { filter = b.dataset.f; document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); await loadItems(); }
+    else if (b.dataset.connect) { b.disabled = true; const j = await api('/api/connect/' + b.dataset.connect, {method: 'POST'}); location.href = j.url; }
+    else if (b.dataset.disconnect) { if (!confirm('Ngắt ' + NAMES[b.dataset.disconnect] + '? Ảnh mới sẽ chờ tới khi kết nối lại.')) return; await api('/api/disconnect/' + b.dataset.disconnect, {method: 'POST'}); await refresh(false); }
+    else if (b.dataset.retry) { b.disabled = true; await api(`/api/items/${b.dataset.retry}/retry`, {method: 'POST'}); await refresh(); }
+    else if (b.dataset.skip) { b.disabled = true; await api(`/api/items/${b.dataset.skip}/skip?provider=${b.dataset.p}`, {method: 'POST'}); await refresh(); }
+    else if (b.dataset.deldev) { if (!confirm('Thu hồi token của "' + b.dataset.name + '"? Phím tắt trên máy đó sẽ ngừng gửi được.')) return; await api('/api/devices/' + b.dataset.deldev, {method: 'DELETE'}); await loadDevices(); }
+    else if (b.id === 'retryAll') { const j = await api('/api/retry-all', {method: 'POST'}); flash(j.changed ? `Đã đưa ${j.changed} lượt vào hàng đợi.` : 'Không có ảnh lỗi.'); await refresh(); }
+    else if (b.id === 'more') { await loadItems(true); }
+    else if (b.dataset.copy) { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Đã chép'; }
+  } catch (err) { flash(err.message, 'bad'); b.disabled = false; }
+});
+
+let qT; $('#q').oninput = () => { clearTimeout(qT); qT = setTimeout(() => loadItems().catch(e => flash(e.message, 'bad')), 300); };
+
+$('#devForm').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const j = await api('/api/devices', {method: 'POST', body: JSON.stringify({name: $('#devName').value})});
+    $('#devName').value = '';
+    $('#newTok').innerHTML = `<div class="newtok"><b>Token cho “${esc(j.name)}”, chỉ hiện một lần này:</b>
+      <code>${esc(j.token)}</code>
+      <div><button class="sm" data-copy="${esc(j.token)}">Chép token</button></div>
+      <div class="sub">Trong Phím tắt, dán token vào dòng <code>Text</code> đầu tiên của phím tắt (biến <code>Token</code>). Server: <code>${esc(API)}</code></div></div>`;
+    await loadDevices();
+  } catch (err) { flash(err.message, 'bad'); }
+};
+
+$('#live').checked = localStorage.getItem('anh_live') !== '0';
+$('#live').onchange = () => { localStorage.setItem('anh_live', $('#live').checked ? '1' : '0'); document.body.classList.toggle('live', $('#live').checked); };
+
+function start() {
+  $('#loginView').hidden = true; $('#app').hidden = false;
+  document.body.classList.toggle('live', $('#live').checked);
+  const p = new URLSearchParams(location.search);
+  if (p.get('connected')) flash('Đã kết nối ' + (NAMES[p.get('connected')] || p.get('connected')) + '. Các ảnh đang chờ sẽ được tải lên ngay.');
+  if (p.get('error')) flash('Kết nối không thành công: ' + p.get('error'), 'bad');
+  if (p.has('connected') || p.has('error')) history.replaceState(null, '', location.pathname);
+  refresh(); loadDevices().catch(() => {});
+  clearInterval(timer);
+  timer = setInterval(() => {
+    if (!$('#live').checked || document.hidden) return;
+    const a = document.activeElement;
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'SELECT')) return;
+    refresh(!append_guard());
+  }, 10000);
+}
+// đừng nạp lại danh sách khi người dùng đã bấm "Xem thêm" (giữ vị trí cuộn)
+const append_guard = () => items.length > 50;
+
+if (token) start(); else { $('#loginView').hidden = false; }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+[Unit]
+Description=anh - backup anh iPhone len Google Photos + Dropbox
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=anh
+Group=anh
+WorkingDirectory=/opt/anh
+Environment=ANH_CONFIG=/etc/anh/config.toml
+# file tải dạng form ghi ra đĩa, không vào /tmp (RAM ~1 GB)
+Environment=TMPDIR=/var/lib/anh/inbox/.tmp
+ExecStart=/opt/anh/.venv/bin/python -m anhsrv serve
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/anh
+
+[Install]
+WantedBy=multi-user.target

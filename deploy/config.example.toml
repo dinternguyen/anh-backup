@@ -1,0 +1,23 @@
+# /etc/anh/config.toml  (chmod 640, owner root:anh)
+# Sửa xong: sudo systemctl restart anh
+
+public_url    = "https://anh.dinternguyen.com"
+dashboard_url = "https://dinternguyen.com/anh/dashboard/"
+allowed_origins = ["https://dinternguyen.com", "https://www.dinternguyen.com"]
+
+# Google Cloud Console > APIs & Services > Credentials > OAuth client ID (Web application)
+# Authorized redirect URI: https://anh.dinternguyen.com/oauth/google/callback
+google_client_id     = ""
+google_client_secret = ""
+google_album         = "iPhone backup"   # để "" nếu không muốn gom vào album
+
+# https://www.dropbox.com/developers/apps  (Scoped access, Full Dropbox hoặc App folder)
+# Permissions: files.content.write, account_info.read
+# Redirect URI: https://anh.dinternguyen.com/oauth/dropbox/callback
+dropbox_app_key    = ""
+dropbox_app_secret = ""
+dropbox_root       = "/Ảnh iPhone"
+
+timezone   = "Asia/Ho_Chi_Minh"
+keep_local = false        # true = giữ bản gốc trên VPS sau khi đã lên đủ 2 nơi
+data_dir   = "/var/lib/anh"
