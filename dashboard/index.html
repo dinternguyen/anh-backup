@@ -51,6 +51,17 @@ h2 { font-family:var(--mono); font-size:13px; font-weight:500; text-transform:up
 .acct .bar { height:4px; background:var(--line); overflow:hidden; }
 .acct .bar i { display:block; height:100%; background:var(--pine); }
 .acct .bar i.warn { background:var(--hoa); }
+.recv { display:flex; flex-direction:column; gap:8px; margin:8px 0 0; }
+.recv .it { background:var(--raised); border:1px solid var(--line); box-shadow:inset 3px 0 0 var(--cyan); padding:12px 16px; display:flex; flex-direction:column; gap:6px; }
+.recv .it.wait { box-shadow:inset 3px 0 0 var(--amber); }
+.recv .hd { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-family:var(--mono); font-size:13px; }
+.recv .hd b { color:var(--mist); font-weight:500; word-break:break-all; }
+.recv .sm { font-family:var(--mono); font-size:12px; color:var(--mist3); }
+.recv .bar { height:4px; background:var(--line); overflow:hidden; }
+.recv .bar i { display:block; height:100%; background:var(--cyan); transition:width .6s linear; }
+.recv .bar i.ind { width:30%; animation:slide 1.4s ease-in-out infinite; }
+@keyframes slide { from { transform:translateX(-100%); } to { transform:translateX(340%); } }
+@media (prefers-reduced-motion: reduce) { .recv .bar i.ind { animation:none; width:100%; opacity:.5; } }
 .acct .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; }
 .tag { font-family:var(--mono); font-size:11.5px; padding:1px 7px; border:1px solid currentColor; border-radius:2px; white-space:nowrap; }
 .tag.ok { color:var(--pine); } .tag.bad { color:var(--hoa); } .tag.off { color:var(--mist3); } .tag.amber { color:var(--amber); }
@@ -118,6 +129,7 @@ button:disabled { opacity:.5; cursor:default; }
   <div id="flash"></div>
 
   <div class="stats" id="stats"></div>
+  <div class="recv" id="recv"></div>
 
   <h2>Tài khoản</h2>
   <div class="accts" id="accts"></div>
@@ -195,6 +207,7 @@ function renderStats(s) {
     ['Còn trên VPS', s.on_vps, fmtB(s.on_vps_bytes)],
     ['Ổ VPS trống', fmtB(s.disk_free), 'của ' + fmtB(s.disk_total), s.disk_free < 2 * 1024 ** 3 ? 'warn' : ''],
   ].map(([l, v, sm, cls]) => `<div class="stat ${cls || ''}"><b>${esc(v)}</b><span>${esc(l)}</span><small>${esc(sm)}</small></div>`).join('');
+  renderRecv(s.receiving || []);
   $('#lead').textContent = 'iPhone → VPS → Google Photos + Dropbox, cùng lúc. Ảnh mới nhất: ' + ago(s.last_upload) + '.';
   $('#accts').innerHTML = s.accounts.map(a => {
     const n = s.providers[a.provider];
@@ -217,6 +230,22 @@ function renderStats(s) {
     return `<div class="acct ${cls}"><h3>${esc(a.label)} ${tag}</h3>${body}${spaceHtml(a.space)}
       <div class="nums"><span>xong <b>${n.done || 0}</b></span><span>chờ <b>${(n.pending || 0) + (n.uploading || 0)}</b></span><span>lỗi <b>${n.failed || 0}</b></span><span>bỏ qua <b>${n.skipped || 0}</b></span></div>
       <div class="row">${btns}</div></div>`;
+  }).join('');
+}
+
+function renderRecv(list) {
+  document.body.classList.toggle('busy', (lastStats && lastStats.uploading > 0) || list.length > 0);
+  $('#recv').innerHTML = list.map(r => {
+    const pct = r.total ? Math.min(100, r.got / r.total * 100) : 0;
+    const name = r.filename || 'file chưa có tên';
+    const left = r.total && r.speed ? Math.max(0, (r.total - r.got) / r.speed) : 0;
+    const eta = left ? ' · còn ~' + (left < 90 ? Math.ceil(left) + ' giây' : Math.ceil(left / 60) + ' phút') : '';
+    const sizeTxt = r.total ? `${fmtB(r.got)} / ${fmtB(r.total)} (${pct.toFixed(0)}%)` : fmtB(r.got);
+    const info = r.waiting ? 'ổ VPS đầy · đang chờ đẩy file cũ lên cloud rồi mới nhận tiếp'
+      : `${sizeTxt} · ${fmtB(r.speed)}/s${eta}`;
+    return `<div class="it ${r.waiting ? 'wait' : ''}"><div class="hd"><span>↓ đang nhận từ ${esc(r.device || 'iPhone')}: <b>${esc(name)}</b></span><span class="sm">${esc(String(r.seconds))} giây</span></div>
+      <div class="bar"><i class="${r.total && !r.waiting ? '' : 'ind'}" style="${r.total && !r.waiting ? 'width:' + pct.toFixed(1) + '%' : ''}"></i></div>
+      <div class="sm">${esc(info)}</div></div>`;
   }).join('');
 }
 
@@ -330,7 +359,14 @@ function start() {
     if (a && (a.tagName === 'INPUT' || a.tagName === 'SELECT')) return;
     refresh(!append_guard());
   }, 10000);
+  // đang nhận file từ iPhone -> cập nhật tiến độ mỗi 2 giây
+  clearInterval(fastTimer);
+  fastTimer = setInterval(async () => {
+    if (!$('#live').checked || document.hidden || !lastStats || !(lastStats.receiving || []).length) return;
+    try { const s = await api('/api/stats'); const done = (s.receiving || []).length < lastStats.receiving.length; lastStats = s; renderStats(s); if (done) await loadItems(); } catch (e) {}
+  }, 2000);
 }
+let fastTimer;
 // đừng nạp lại danh sách khi người dùng đã bấm "Xem thêm" (giữ vị trí cuộn)
 const append_guard = () => items.length > 50;
 
